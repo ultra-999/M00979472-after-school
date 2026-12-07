@@ -9,12 +9,46 @@
   <script src="https://cdn.jsdelivr.net/npm/vue@3.4.21/dist/vue.global.prod.js"></script>
 </head>
 <body>
-<div id="app">
-  <h1>{{ siteName }}</h1>
+<div id="app" class="container py-4">
+  <h1 class="mb-4">{{ siteName }}</h1>
+  <p v-if="loading">Loading lessons…</p>
+  <p v-if="error" class="text-danger">{{ error }}</p>
+  <div class="row g-4">
+    <div class="col-sm-6 col-lg-4" v-for="lesson in lessons" :key="lesson._id">
+      <div class="card h-100">
+        <div class="card-body">
+          <h2 class="h4"><i class="fa-solid me-2" :class="lesson.icon"></i>{{ lesson.topic }}</h2>
+          <p class="mb-1">{{ lesson.location }}</p>
+          <p class="mb-1">{{ lesson.space }} spaces left</p>
+          <p class="fw-bold">£{{ lesson.price }}</p>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
 <script>
+  const API_URL = 'https://m00979472-after-school.onrender.com';
+
   Vue.createApp({
-    data() { return { siteName: 'After School Classes' }; }
+    data() {
+      return { siteName: 'After School Classes', lessons: [], loading: false, error: '' };
+    },
+    created() {
+      this.loadLessons();
+    },
+    methods: {
+      loadLessons() {
+        this.loading = true;
+        fetch(API_URL + '/lessons')
+          .then((res) => {
+            if (!res.ok) throw new Error('Request failed');
+            return res.json();
+          })
+          .then((data) => { this.lessons = data; })
+          .catch(() => { this.error = 'Could not load lessons. The server may be waking up, so try again in a moment.'; })
+          .finally(() => { this.loading = false; });
+      }
+    }
   }).mount('#app');
 </script>
 </body>
