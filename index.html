@@ -110,7 +110,9 @@
         <input id="phone" class="form-control" v-model="phone" inputmode="numeric" :class="{ 'is-invalid': phone && !phoneValid }">
         <div class="invalid-feedback">Use numbers only.</div>
       </div>
-      <button class="btn btn-warning w-100" :disabled="!formValid" @click="checkout">Checkout</button>
+      <button class="btn btn-warning w-100" :disabled="!formValid || submitting" @click="checkout">
+        {{ submitting ? 'Placing order…' : 'Checkout' }}
+      </button>
     </div>
   </div>
 </div>
@@ -129,6 +131,7 @@
         name: '',
         phone: '',
         orderMessage: '',
+        submitting: false,
         loading: false,
         error: ''
       };
@@ -209,13 +212,52 @@
           this.cart.splice(this.cart.indexOf(item), 1);
         }
       },
-      checkout() {
+            checkout() {
         if (!this.formValid) return;
-        // TODO (next commit): POST the order and PUT the new spaces
-        this.orderMessage = 'Order submitted. Thank you, ' + this.name.trim() + '!';
-        this.cart = [];
-        this.name = '';
-        this.phone = '';
+        this.submitting = true;
+
+        const items = this.cart.map((i) => ({ lessonId: i.lessonId, spaces: i.qty }));
+        const order = {
+          name: this.name.trim(),
+          phone: this.phone,
+          lessonIDs: items.map((i) => i.lessonId),
+          items: items,
+          totalSpaces: this.cartCount
+        };
+        const who = order.name;
+
+        // 1) POST the order
+        fetch(API_URL + '/orders', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(order)
+        })
+          .then((res) => {
+            if (!res.ok) throw new Error('Order failed');
+            return res.json();
+          })
+          // 2) get the current spaces from the server
+          .then(() => fetch(API_URL + '/lessons'))
+          .then((res) => res.json())
+          // 3) PUT the new space number for each lesson ordered
+          .then((fresh) => Promise.all(items.map((item) => {
+            const lesson = fresh.find((l) => l._id === item.lessonId);
+            const newSpace = Math.max(0, lesson.space - item.spaces);
+            return fetch(API_URL + '/lessons/' + item.lessonId, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ space: newSpace })
+            });
+          })))
+          .then(() => {
+            this.orderMessage = 'Order submitted. Thank you, ' + who + '!';
+            this.cart = [];
+            this.name = '';
+            this.phone = '';
+            return this.loadLessons();
+          })
+          .catch(() => { this.error = 'Your order could not be submitted. Please try again.'; })
+          .finally(() => { this.submitting = false; });
       }
     }
   }).mount('#app');
