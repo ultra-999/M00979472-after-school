@@ -11,10 +11,32 @@
 <body>
 <div id="app" class="container py-4">
   <h1 class="mb-4">{{ siteName }}</h1>
+
+  <div class="row g-3 mb-4">
+    <div class="col-md-4">
+      <label for="sortBy" class="form-label">Sort by</label>
+      <select id="sortBy" class="form-select" v-model="sortBy">
+        <option value="topic">Subject</option>
+        <option value="location">Location</option>
+        <option value="price">Price</option>
+        <option value="space">Spaces</option>
+      </select>
+    </div>
+    <div class="col-md-4">
+      <span class="form-label d-block">Order</span>
+      <div class="btn-group" role="group" aria-label="Sort order">
+        <input type="radio" class="btn-check" id="asc" value="asc" v-model="sortOrder">
+        <label class="btn btn-outline-dark" for="asc">Ascending</label>
+        <input type="radio" class="btn-check" id="desc" value="desc" v-model="sortOrder">
+        <label class="btn btn-outline-dark" for="desc">Descending</label>
+      </div>
+    </div>
+  </div>
+
   <p v-if="loading">Loading lessons…</p>
   <p v-if="error" class="text-danger">{{ error }}</p>
   <div class="row g-4">
-    <div class="col-sm-6 col-lg-4" v-for="lesson in lessons" :key="lesson._id">
+    <div class="col-sm-6 col-lg-4" v-for="lesson in sortedLessons" :key="lesson._id">
       <div class="card h-100">
         <div class="card-body">
           <h2 class="h4"><i class="fa-solid me-2" :class="lesson.icon"></i>{{ lesson.topic }}</h2>
@@ -31,7 +53,26 @@
 
   Vue.createApp({
     data() {
-      return { siteName: 'After School Classes', lessons: [], loading: false, error: '' };
+      return {
+        siteName: 'After School Classes',
+        lessons: [],
+        sortBy: 'topic',
+        sortOrder: 'asc',
+        loading: false,
+        error: ''
+      };
+    },
+    computed: {
+      sortedLessons() {
+        const dir = this.sortOrder === 'asc' ? 1 : -1;
+        const key = this.sortBy;
+        return [...this.lessons].sort((a, b) => {
+          const x = a[key];
+          const y = b[key];
+          if (typeof x === 'string') return x.localeCompare(y) * dir;
+          return (x - y) * dir;
+        });
+      }
     },
     created() {
       this.loadLessons();
