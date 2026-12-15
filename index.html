@@ -52,6 +52,7 @@
     <div class="row g-4">
       <div class="col-sm-6 col-lg-4" v-for="lesson in sortedLessons" :key="lesson._id">
         <div class="card h-100">
+          <img :src="apiUrl + '/images/' + lesson.image" :alt="lesson.topic" class="card-img-top">
           <div class="card-body">
             <h2 class="h4"><i class="fa-solid me-2" :class="lesson.icon"></i>{{ lesson.topic }}</h2>
             <p class="mb-1">{{ lesson.location }}</p>
@@ -123,6 +124,7 @@
     data() {
       return {
         siteName: 'After School Classes',
+        apiUrl: API_URL,
         lessons: [],
         cart: [],          // [{ lessonId, topic, location, price, qty }]
         showCart: false,
